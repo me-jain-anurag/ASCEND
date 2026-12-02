@@ -3,7 +3,7 @@
 > **ASCEND** = **A**ttack-path **S**coring and **C**hokepoint **E**valuation for **N**etwork **D**efence
 > Final Year Project · Dept. of Information Science and Engineering (ISE), Dayananda Sagar College of Engineering (DSCE)
 > Guide: Dr. Santosh Anand · Team: Adithya Pradeep, Adithya R, Anurag Jain, Dhyani Kinjal Shah
-> Timeline: August 2026 – June 2027 (two semesters; **20 credits per person, 80 total** across 4 members) · build targeted for completion by **January 2027**, then a research paper
+> Timeline: Phase I (`22IS76`, completed) -> Phase II (VTU 2022 `6` credits / `0:0:12`, 8-week sprint). Earlier "20 credits" notes in `03` reflected full-semester load; see doc `14` for the active Phase-II plan.
 
 ---
 
@@ -38,6 +38,11 @@ The single most important idea:
 | 06 | `06_Evaluation_and_Verifiability.md` | How every result is measured, and why the numbers are real and not hallucinated | The team; the panel's toughest questions |
 | 07 | `07_Open_Decisions_and_Risks.md` | Decisions still open (with an owner each) and the honest risk register | Team leads |
 | 08 | `08_Base_Paper_and_Research_Narrative.md` | The base paper (PIGNN, 2025) explained in full for ML/security newcomers, and the narrative to the paper we will publish | The whole team; the paper authors |
+| 10 | `10_System_Flow_and_Live_Demo.md` | End-to-end runtime flow and live demo script | Presenters; panel |
+| 11 | `11_Research_Narrative_and_Paper_Plan.md` | IEEE conference manuscript structure and core thesis framing | Paper authors |
+| 12 | `12_Literature_and_ML_Research_Notes.md` | Literature gap matrix (≥2024 citations) and ML feature design | ML researchers |
+| 13 | `13_Evaluation_Results_and_Paper_Notes.md` | Final Phase-I evaluation metrics (`9,887`-CVE benchmark, `40`-variant study, scalability) | Everyone; examiners |
+| **14** | **`14_Phase2_Roadmap_MNC_and_MCP.md`** | **Active Phase-II 8-week MNC execution plan, Open-Core -> SaaS GTM, and bounded MCP SRE safety architecture** | **Whole team (Phase II)** |
 
 ### Runbooks (in the repository root, not in `docs/`)
 

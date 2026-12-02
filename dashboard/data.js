@@ -19,6 +19,13 @@ window.ASCEND_DATA = {
         "is_crown": false
       },
       {
+        "id": "ci01",
+        "role": "ci",
+        "asset_value": 50,
+        "is_entry": false,
+        "is_crown": false
+      },
+      {
         "id": "db01",
         "role": "database",
         "asset_value": 100,
@@ -36,6 +43,12 @@ window.ASCEND_DATA = {
     "edges": [
       {
         "source": "app01",
+        "target": "ci01",
+        "kind": "reach",
+        "label": "ssh/22"
+      },
+      {
+        "source": "app01",
         "target": "db01",
         "kind": "reach",
         "label": "ssh/22"
@@ -47,14 +60,44 @@ window.ASCEND_DATA = {
         "label": "ssh/22"
       },
       {
+        "source": "ci01",
+        "target": "app01",
+        "kind": "reach",
+        "label": "ssh/22"
+      },
+      {
+        "source": "ci01",
+        "target": "db01",
+        "kind": "reach",
+        "label": "ssh/22"
+      },
+      {
+        "source": "ci01",
+        "target": "web01",
+        "kind": "reach",
+        "label": "ssh/22"
+      },
+      {
         "source": "db01",
         "target": "app01",
         "kind": "reach",
         "label": "ssh/22"
       },
       {
+        "source": "db01",
+        "target": "ci01",
+        "kind": "reach",
+        "label": "ssh/22"
+      },
+      {
         "source": "web01",
         "target": "app01",
+        "kind": "reach",
+        "label": "ssh/22"
+      },
+      {
+        "source": "web01",
+        "target": "ci01",
         "kind": "reach",
         "label": "ssh/22"
       }
@@ -171,8 +214,8 @@ window.ASCEND_DATA = {
   },
   "timing": {
     "runs": 50,
-    "p50_ms": 0.033,
-    "p95_ms": 0.042,
-    "p99_ms": 0.044
+    "p50_ms": 0.114,
+    "p95_ms": 0.199,
+    "p99_ms": 0.73
   }
 };

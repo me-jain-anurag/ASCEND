@@ -139,7 +139,11 @@ function OverviewTab({
           <div className="card-body">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 18, fontWeight: 700, color: 'var(--text-0)', marginBottom: 6 }}>
               <span className={`scenario-dot ${m.active_scenario === 'benign' ? 'benign' : 'adversary'}`} />
-              {m.active_scenario === 'benign' ? 'Benign' : 'Default Adversary'}
+              {m.active_scenario === 'benign'
+                ? 'Benign (Hardened Baseline)'
+                : m.active_scenario === 'multi_branch'
+                  ? 'Multi-Branch (app01 + ci01)'
+                  : 'Default Adversary (4-Host Lab)'}
             </div>
             {paths && (
               <div style={{ fontSize: 13, color: 'var(--text-1)', lineHeight: 1.6 }}>

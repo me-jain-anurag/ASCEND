@@ -118,4 +118,7 @@ Desktop.ini
 # Verifier live-run audit trail (demo clicks, not training data)
 verifier/runs/
 
+# Anonymized submission copy generated strictly for plagiarism/AI checkers
+docs/*_anonymized.pdf
+
 *.patch

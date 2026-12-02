@@ -11,11 +11,11 @@ can run this.
 ## TL;DR
 
 ```bash
-.venv/bin/python tests/test_pipeline.py   # 1. prove the logic  -> 29 passed
-bash lab/down.sh && bash lab/up.sh        # 2. rebuild the lab  -> ~2s cached
-.venv/bin/python collectors/collect.py    # 3. go look at it    -> 4 vectors
-python3 enumerator/pathfinder.py          # 4. find the routes  -> 2 paths
-.venv/bin/python -m verifier check        # 5. lab healthy?     -> canary on 3 hosts
+PYTHONPATH=. .venv/bin/pytest             # 1. prove the logic  -> 97 passed
+bash lab/down.sh && bash lab/up.sh        # 2. rebuild the lab  -> 4 hosts (~2s cached)
+.venv/bin/python collectors/collect.py    # 3. go look at it    -> 4 vectors, 5 declined
+python3 enumerator/pathfinder.py          # 4. find the routes  -> 2 minimal paths
+.venv/bin/python -m verifier check        # 5. lab healthy?     -> canary on lab hosts
 .venv/bin/python service/main.py          # 6. API   :8000  (own terminal)
 cd dashboard && npm run dev               # 7. UI    :5173  (own terminal)
 ```
@@ -37,8 +37,8 @@ Four sentences. Everything else is support for the third one.
 
 ## 2. How the pieces fit
 
-```
-lab/          3 Docker containers with real weaknesses planted in them
+```text
+lab/          4 Docker containers on 2 internal bridges (DMZ + Core)
    |          "go look at those machines and write down what you see"
    v
 collectors/   -> environment_graph/facts.json
@@ -47,10 +47,11 @@ collectors/   -> environment_graph/facts.json
 enumerator/   -> the attack paths
    |          "which single fix kills the most paths?"
    v
-chokepoint/   -> the ranked fixes
+chokepoint/   -> the ranked fixes (what-if & live_lab)
    |
    v
-service/      serves all of it as JSON on :8000
+scorer/       -> calibrated ML exploitability probabilities (Lab + 9,887-CVE)
+service/      serves all of it as JSON & SSE on :8000
 dashboard/    draws it on :5173
 
 verifier/     goes back into the lab and RUNS each step, to prove the
@@ -106,7 +107,7 @@ cd dashboard && npm install && cd ..
 Check it once, well before demo day:
 
 ```bash
-.venv/bin/python tests/test_pipeline.py    # 29 passed
+PYTHONPATH=. .venv/bin/pytest              # 97 passed
 cd dashboard && npm run build && cd ..     # ✓ built
 ```
 
@@ -138,8 +139,8 @@ cd dashboard && npm run dev            # port 5173
 
 Open <http://localhost:5173>. The header should read **Backend Online**.
 
-**Pre-flight:** `29 passed` · `verifier check` OK on 3 hosts · collector shows
-`4 vectors` and `4` declined · `2 attack paths` · dashboard loads · you clicked
+**Pre-flight:** `97 passed` · `verifier check` OK · collector shows
+`4 vectors` and `5` declined · `2 attack paths` · dashboard loads · you clicked
 **Reset** so no fix is left applied from a rehearsal.
 
 ---
@@ -243,19 +244,17 @@ Point at three things:
 > fingerprint against every `authorized_keys` on every machine. The same key
 > opens app01 *and* db01. Nobody told it that — it's a cryptographic match."
 
-**(b) Only 4 reachability edges, and no `web01 → db01`.**
-> "It opened real TCP connections from inside each container. web01 simply
-> cannot reach the database. That's how it knows the network is segmented — we
-> didn't declare it."
+**(b) 10 reachability edges, and no `web01 → db01`.**
+> "It opened real TCP connections from inside each container (`4` containers across `ascend_dmz` and `ascend_core`). `app01` and `ci01` are dual-homed, while `web01` simply cannot reach the database directly. That's how it discovers the network segmentation—we didn't declare it."
 
-**(c) The 4 declined conditions.** Read them aloud.
+**(c) The 5 declined controls.** Read them aloud.
 > "This is the part I'd want to see if I were you. It found a NOPASSWD sudo rule
 > for `/bin/ls` and said no — `ls` can't give you a shell. It found the *same*
-> private key on app01 and said no — that copy is mode 0600, only its owner can
-> read it, and the finding is the permission, not the file. It found app01's
-> 5.10 kernel and said no — that branch was patched at 5.10.102. A scanner that
-> flags everything proves nothing. Ours considered seven things and reports
-> three."
+> private key on `app01` and said no — that copy is mode `0600`, only its owner
+> can read it. It checked kernels across `app01` (`5.10.150`), `ci01` (`6.1.76`),
+> and `web01` (`5.4.0`) and declined all three via branch-aware rules. A scanner
+> that flags everything proves nothing. Ours examines negative controls and
+> records why each was cleared."
 
 ---
 
@@ -363,25 +362,21 @@ path-finder, and count what's left."
 
 ---
 
-### Beat 7 — "Watch" · 4:30, 30s
+### Beat 7 — "Watch — What-If, Live Lab Hardening, Multi-Branch & Hot-Add" · 4:30, 60s
 
-**Do:** click **Apply** on **fix-04** (the setuid fix — the 1-of-2 one, *not* the
-one that kills everything). Then **Reset**.
-
-**Why fix-04:** a clean sweep looks like a magic trick. A partial result shows
-the tool discriminating, which is more convincing.
-
-**Technically.** Applying a fix stores only the fix id. `/api/enumerate` then
-re-runs the path-finder against facts with that vector removed. The setuid route
-is absent because it can no longer be *constructed* — nothing is filtered
-from a list. Path ids stay pinned to the baseline enumeration, so the survivor
-keeps its original id rather than being renumbered into a dead one.
-
-**Say:** "One route gone, one survives — because the DirtyPipe route never used
-the setuid binary. This isn't a filtered list; the path-finder genuinely re-ran
-against the patched configuration and couldn't build the setuid route any more."
+**Do:**
+1. On **Remediation**, toggle **What-If (Read-Only)** and click **Apply** on **fix-03** (the SUID `find` fix — removes `path-01`, leaving `path-02` DirtyPipe). Click **Reset**.
+2. Toggle **Live Lab Apply** and click **Apply** on **fix-01** (`chmod 0600 /var/www/.ssh/id_rsa`). Confirm `0` paths survive, and optionally check `docker exec ascend-web01 ls -l /var/www/.ssh/id_rsa` (`-rw-------`). Click **Reset** — the backend restores the container file permissions back to baseline (`0644`) automatically.
+3. Switch scenario to **Multi-Branch** (`app01` + `ci01`, `8` routes + off-route CVSS `8.8` Docker socket) to show ASCEND solving all `8` routes at cost `2` while CVSS-first wastes its top patch on the off-route Docker socket.
+4. Click **+ Add Host (db02)** in the Network tab and expand the **Live Activity Log** drawer (`/api/events`) to show real-time SSE re-enumeration when topology changes mid-demo.
 
 ---
+
+## 9. Remaining boundaries — say this before you're asked
+
+- **Syscall telemetry:** `verifier/telemetry.py` exposes the interface, with Falco/eBPF streaming left for future work rather than faked.
+- **Live kernel CVE execution:** DirtyPipe (`CVE-2022-0847`, `T1068`) honestly reports `not_executable` because containers share the host Linux kernel; testing kernel CVEs live requires QEMU/KVM micro-VMs.
+- **Ordinal effort weights:** Per-fix effort scores in `scope.yaml` are ordinal maintenance estimates (`1` for quick local hardening, `5` for kernel patching), shown explicitly alongside the computed route-elimination counts.
 
 ## 6. The questions you will get
 
@@ -502,18 +497,4 @@ The lab keeps no state, so `down` then `up` is the complete reset.
 
 ---
 
-## 9. What is not built yet — say this before you're asked
-
-- **`verifier/`** — built, and running. What is *not* done inside it: syscall
-  telemetry (`telemetry.py` is a stub with no Falco behind it), carrying a
-  harvested credential between hops, and any real CVE exploit — which needs a
-  genuinely vulnerable kernel, so it needs VMs rather than containers.
-- **`scorer/`** — the machine-learning exploitability model (S1-M5).
-- **An effort model for fixes.** Each fix's cost in `scope.yaml` is a
-  hand-written ordinal (1 = minutes, 5 = change control), and the set-cover
-  ranking uses it. The dashboard deliberately does not display it — it shows
-  *Effort: not modelled (WIP)* — because it is an estimate, not a measurement.
-- A single `docker compose up` that starts the analysis service and dashboard
-  together.
-
-Volunteering this is much stronger than being caught by it.
+Volunteering this is much stronger than being caught by it. (The `README.md` Section 9 lists the same two active technical boundaries.)

@@ -108,9 +108,8 @@ flowchart TB
     CANARY --> API
     API --> UI["dashboard/<br/>React :5173"]
     CANARY --> OUT[("outcomes.jsonl<br/>labelled dataset")]
-    OUT -.->|"trains"| SCORER["scorer/<br/>NOT BUILT YET"]
+    OUT -->|"trains"| SCORER["scorer/<br/>calibrated ML exploitability"]
 
-    style SCORER stroke-dasharray: 5 5
     style REALITY stroke:#2e7d32,stroke-width:2px
 ```
 
@@ -248,9 +247,11 @@ never tell you.
 | `enumerator/` | Finds every route foothold → crown jewel | [`enumerator/README.md`](enumerator/README.md) |
 | `chokepoint/` | Ranks fixes by routes killed per unit cost | — |
 | `verifier/` | **Runs each step for real** | [`verifier/README.md`](verifier/README.md) |
-| `service/` | Ties it together, serves JSON on :8000 | — |
-| `dashboard/` | Draws it, on :5173 | — |
-| `tests/` | 23 checks, including that nothing claims an unperformed execution | — |
+| `scorer/` | Calibrated lab & 9,887-CVE exploitability scoring | — |
+| `catalogue/` & `generator/` | 10-weakness catalogue & 40-variant benchmark generator | [`catalogue/README.md`](catalogue/README.md) |
+| `service/` | Ties it together, serves JSON & SSE on :8000 | — |
+| `dashboard/` | Interactive React + Cytoscape UI, on :5173 | — |
+| `tests/` & `verifier/tests/` | 97 automated checks covering invariants, pipeline, & live API | — |
 
 ## 7. Running it
 
@@ -297,19 +298,16 @@ produced a wrong number at some point.
 > an unchanged kernel — proving the "verification" measured a file mode. See
 > [`lab/exploits/README.md`](lab/exploits/README.md).
 
-## 9. Not built yet
+## 9. Remaining technical boundaries
 
 Stated plainly, and not faked in the meantime:
 
-- **`scorer/`** — the machine-learning model that scores how exploitable each
-  step is. `outcomes.jsonl` is its training data; producing that is why the
-  verifier exists.
-- **Syscall telemetry** — `verifier/telemetry.py` is an interface with no Falco
-  behind it. Evidence says `not captured` rather than inventing a log line.
-- **A real CVE exploit**, which needs a genuinely vulnerable kernel — so it needs
-  virtual machines rather than containers.
-- **Credential staging between hops** — a hop is verifiable only where the key is
-  already on the source host.
+- **Syscall telemetry** — `verifier/telemetry.py` is an interface with no Falco or
+  eBPF backend wired yet. Evidence says `not captured` rather than inventing a
+  log line.
+- **Live kernel CVE execution** — containers share the host Linux kernel, so
+  exploiting an unpatched kernel CVE (T1068) requires full virtual machines rather
+  than Docker containers and honestly reports `not_executable`.
 
 ## 10. Where to read next
 
@@ -321,7 +319,7 @@ Stated plainly, and not faked in the meantime:
 | Who builds what, and when | [`docs/03_Team_Plan_Workstreams_Timeline.md`](docs/03_Team_Plan_Workstreams_Timeline.md) |
 | Every term explained, and answers to hard questions | [`docs/04_Defense_Document.md`](docs/04_Defense_Document.md) |
 | Why the numbers are defensible | [`docs/06_Evaluation_and_Verifiability.md`](docs/06_Evaluation_and_Verifiability.md) |
-| What changed and why, in order | [`docs/DASHBOARD_WIRING_LOG.md`](docs/DASHBOARD_WIRING_LOG.md) |
+| Final evaluation benchmarks & report notes | [`docs/13_Evaluation_Results_and_Paper_Notes.md`](docs/13_Evaluation_Results_and_Paper_Notes.md) |
 
 The work splits three ways: **A** produces truth (lab, collectors, verifier),
 **B** turns truth into analysis (graphs, path-finder, scorer, chokepoint), and

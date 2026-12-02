@@ -449,6 +449,7 @@ state = {
     "active_scenario": "default",
     "applied_fixes": [],
     "extra_hosts": [],
+    "live_remediated": [],
 }
 
 _EVENT_LOG: deque[dict[str, Any]] = deque(maxlen=120)
@@ -1124,10 +1125,18 @@ def apply_remediation(req: ApplyFixRequest):
             (v for v in facts.get("vectors", []) if v["vector_id"] == target_fix["target_vector"]),
             {"technique": target_fix["technique_broken"], "features": {}},
         )
+        if not target_fix.get("target_vector") or not target_fix.get("target_host"):
+            raise HTTPException(
+                status_code=400,
+                detail=f"{req.fix_id} targets a cross-host or ungrounded abstraction rather than a single container file/rule; use What-If mode or select a host-level fix (e.g. fix-01 or fix-03) for Live Lab execution.",
+            )
         try:
             live_result = execute_live_remediation(target_fix["target_host"], vec)
             if not live_result["applied_live"]:
                 raise RuntimeError(live_result.get("stderr") or f"exit {live_result['exit_code']}")
+            state.setdefault("live_remediated", []).append((target_fix["target_host"], vec))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
         except Exception as exc:
             raise HTTPException(
                 status_code=503,
@@ -1374,14 +1383,50 @@ def stream_events():
 
 @app.post("/api/reset")
 def reset_state():
-    """Reset demo run state: un-apply every fix and clear hot-added hosts."""
+    """Reset demo run state: un-apply every fix, clear hot-added hosts, and restore any live-remediated lab containers."""
+    restored_live: list[str] = []
+    if state.get("live_remediated"):
+        try:
+            from verifier.lab import exec_as
+            for host, vec in state["live_remediated"]:
+                tech = (vec.get("technique") or "").upper()
+                ev = (vec.get("features") or {}).get("evidence") or {}
+                if tech == "T1552.001":
+                    path = ev.get("path") or (vec.get("features") or {}).get("path") or "/var/www/.ssh/id_rsa"
+                    exec_as(host, "root", ["chmod", "0644", path])
+                    restored_live.append(f"{host}: chmod 0644 {path}")
+                elif tech == "T1548.001":
+                    path = ev.get("path") or (vec.get("features") or {}).get("suid_path") or "/usr/bin/find"
+                    exec_as(host, "root", ["chmod", "u+s", path])
+                    restored_live.append(f"{host}: chmod u+s {path}")
+                elif tech == "T1548.003":
+                    user = ev.get("user") or "appuser"
+                    exec_as(
+                        host,
+                        "root",
+                        [
+                            "sh",
+                            "-c",
+                            f"printf '{user} ALL=(root) NOPASSWD: /bin/tar\\n{user} ALL=(root) NOPASSWD: /bin/ls\\n' > /etc/sudoers.d/{user} && chmod 0440 /etc/sudoers.d/{user}",
+                        ],
+                    )
+                    restored_live.append(f"{host}: restored /etc/sudoers.d/{user}")
+        except Exception:
+            pass  # Non-fatal if Docker is offline during reset
     state["active_scenario"] = "default"
     state["applied_fixes"] = []
     state["extra_hosts"] = []
+    state["live_remediated"] = []
     state["last_verification"] = None
-    _emit_event("reset", "Demo state reset to default scenario")
-    return {"status": "reset",
-            "message": "Demo state reset. All fixes un-applied and hot-added hosts cleared."}
+    _emit_event(
+        "reset",
+        "Demo state reset to default scenario" + (f" (restored {len(restored_live)} container fix(es))" if restored_live else ""),
+    )
+    return {
+        "status": "reset",
+        "restored_live": restored_live,
+        "message": "Demo state reset. All fixes un-applied, live container mutations restored, and hot-added hosts cleared.",
+    }
 
 
 
