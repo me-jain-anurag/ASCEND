@@ -111,8 +111,8 @@ export default function Sidebar({
             {(m.partial_paths ?? 0) > 0 && (
               <MetricRow icon={AlertTriangle} label="Partial" value={m.partial_paths!} color="var(--accent-amber)" tooltip="Paths where every executable step succeeded but at least one step could not be attempted" />
             )}
-            {m.precision && (
-              <MetricRow icon={ShieldCheck} label="Coverage" value={m.precision} tooltip="Config coverage: fraction of paths whose vectors have the required configuration present" />
+            {(m.config_coverage ?? m.precision) && (
+              <MetricRow icon={ShieldCheck} label="Coverage" value={(m.config_coverage ?? m.precision)!} tooltip="Config coverage: fraction of paths whose vectors have the required configuration present" />
             )}
           </div>
         </div>

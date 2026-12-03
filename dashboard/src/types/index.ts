@@ -123,7 +123,8 @@ export interface KnowledgeData {
 // ─── Status ───────────────────────────────────────────────────────────────────
 export interface StatusMetrics {
   hosts_count: number; vectors_count: number; enumerated_paths: number;
-  verified_paths: number; precision?: string; partial_paths?: number;
+  verified_paths: number; config_coverage?: string; execution_precision?: number | null;
+  precision?: string; partial_paths?: number;
   chokepoints_identified: number;
   active_scenario: string; applied_fixes_count?: number; eliminated_paths_count?: number;
 }

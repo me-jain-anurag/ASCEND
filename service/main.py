@@ -1202,10 +1202,16 @@ def get_status():
         "hosts_count":      len(effective.get("hosts", [])),
         "vectors_count":    len(effective.get("vectors", [])),
         "enumerated_paths": len(raw_paths),
-        # The sidebar labels this "Config Coverage", and this is that number:
-        # the fraction of paths whose vectors all have the required configuration
-        # present. It is NOT execution-verified precision.
+        # Config coverage: the fraction of enumerated paths whose vectors all
+        # have the required configuration present. NOT execution precision
+        # (exposed below as execution_precision). Kept under `precision` as a
+        # backward-compatible alias alongside `config_coverage`.
+        "config_coverage":  f"{precision['config_coverage'] * 100:.1f}%",
         "precision":        f"{precision['config_coverage'] * 100:.1f}%",
+        "execution_precision": (
+            state["last_verification"]["summary"].get("precision")
+            if state.get("last_verification") else None
+        ),
         "chokepoints_identified": plan["minimum_cover"]["size"],
 
         # Execution-verified paths. 0 until /api/verify has been run, and it

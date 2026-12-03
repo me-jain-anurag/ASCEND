@@ -122,11 +122,11 @@ export default function RemediationPanel({
           </span>
         </div>
         <div className="card-body">
-          <ResponsiveContainer width="100%" height={200}>
-            <AreaChart data={data.efficacy_curve} margin={{ top: 10, right: 20, left: -20, bottom: 0 }}>
+          <ResponsiveContainer width="100%" height={212}>
+            <AreaChart data={data.efficacy_curve} margin={{ top: 10, right: 20, left: -20, bottom: 18 }}>
               <CartesianGrid stroke="#2A2D36" strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="fixes_applied" stroke="#5F6270" tick={{ fontSize: 11 }}
-                     label={{ value: 'Fixes applied', position: 'insideBottom', offset: -2, fontSize: 10, fill: '#5F6270' }} />
+                     label={{ value: 'Fixes applied', position: 'insideBottom', offset: -10, fontSize: 10, fill: '#5F6270' }} />
               <YAxis stroke="#5F6270" tick={{ fontSize: 11 }} allowDecimals={false} />
               <Tooltip content={<CustomTooltip />} />
               <Area type="stepAfter" dataKey="paths_remaining" stroke="#B5584B" fill="#B5584B" fillOpacity={0.1} name="Paths remaining" strokeWidth={1.5} dot={{ r: 2, fill: '#B5584B' }} />

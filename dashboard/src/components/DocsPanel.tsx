@@ -53,12 +53,16 @@ export default function DocsPanel() {
         </p>
       </Section>
 
-      <Section title="Path risk score — not yet scored">
+      <Section title="Exploitability scorer &amp; CVE triage">
         <p>
-          Paths are not given a risk score yet. The score will come from the
-          exploitability scorer planned for Semester 2, which predicts how likely
-          each vector is to work. Until then the dashboard shows only what was
-          derived from the facts or proven by execution.
+          Two calibrated scorers in <span className="doc-code">scorer/</span> rank
+          unverified paths without waiting on live execution: a variant-trained L2
+          logistic wiring check (verifying host mitigations like{' '}
+          <span className="doc-code">sudo_noexec</span> and{' '}
+          <span className="doc-code">nosuid_mount</span> penalize exploitability) and a
+          disclosure-time multimodal ensemble trained across 9,887 Linux CVEs
+          from NVD, Exploit-DB, and CISA KEV (0.886 PR-AUC on unseen 2024 CVEs,
+          benchmarked against continuous CVSS and live FIRST EPSS).
         </p>
       </Section>
 

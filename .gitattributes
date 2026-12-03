@@ -1,0 +1,16 @@
+# Enforce consistent LF line endings across Linux, WSL2, and Windows checkouts.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary deliverables, trained bundles, datasets, and images
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.pdf binary
+*.docx binary
+*.gz binary
+*.pkl binary
+*.whl binary

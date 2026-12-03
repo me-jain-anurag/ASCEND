@@ -127,7 +127,7 @@ collectors/  ──► facts.json ──► pathfinder ──► chokepoint ─�
                                     │                            ▲
                                     └──────► verifier ───────────┘
                                                 │
-                                                └──► outcomes.jsonl ──► scorer (not built)
+                                                └──► outcomes.jsonl ──► scorer/ (variant + CVE models)
 ```
 
 | Module | Relationship |
@@ -135,9 +135,9 @@ collectors/  ──► facts.json ──► pathfinder ──► chokepoint ─�
 | `collectors/` | tells the verifier *where things are* — the key's path on each host comes from the collector's own evidence, not from a path written into the service |
 | `pathfinder` | produces the paths the verifier tries to walk |
 | `service/` | `/api/verify` calls this module in-process against the live lab |
-| dashboard | shows per-step verified / failed badges and the evidence |
-| `chokepoint/` | today ranks fixes by enumerated paths; once enough paths verify, it should rank by *verified* paths |
-| `scorer/` | not built. `outcomes.jsonl` is its training data — this module exists to produce it |
+| dashboard | shows per-step verified / partial / failed badges and the evidence |
+| `chokepoint/` | ranks minimal fixes by weighted set-cover (`engine.py`) and applies real container hardening (`remediate.py`) |
+| `scorer/` | consumes `outcomes.jsonl` / `eval/variant_outcomes.jsonl` for pipeline calibration checks alongside the 9,887-CVE temporal model |
 
 **Two output streams, kept apart on purpose:**
 
@@ -202,19 +202,13 @@ Honest list. None of these is faked in the meantime.
   run that produces a label also produces syscall evidence. The interface is
   there; nothing is behind it. Evidence says `not captured` rather than printing
   a plausible-looking audit line.
-- **No credential staging between hops.** A hop is verifiable only if the key is
-  already on the source host. In the lab it always is. An attacker would carry
-  it forward; the verifier can't yet, and says so instead of guessing.
-- **No real CVE exploit, and nowhere to run one.** Needs both a genuine exploit
-  binary and a genuinely vulnerable kernel — which containers cannot provide.
-  The three-VM fallback in `docs/02` §6 is the route.
-- **Reset is off during live verification.** `batch` resets before every run;
-  the Verify button doesn't, because a container recreate per step would break
-  demo pacing. Fine for read-only-ish techniques, wrong in general.
-- **Scenario matrix is partly stubbed.** `full_chain` and `local_objective`
-  exist; `early_stop`, `failed_escalation`, `benign_lookalike` and `background`
-  need extra lab planting. The benign look-alike matters most — it's the
-  false-positive answer in `docs/05` §2.
-- **Dashboard has no "partial" badge.** The API returns `status: "partial"` and
-  per-step reasons; the UI currently shows steps individually and the path as
-  unverified. A third badge would tell the story better.
+- **Cross-host credential staging now implemented.** `verifier/adapters/lateral_ssh.py`
+  and `service/main.py` stage harvested keys onto pivot hosts cleanly so multi-hop
+  SSH verification runs end-to-end.
+- **No real kernel CVE exploit, and nowhere to run one in containers.** Needs both a genuine
+  exploit binary and a genuinely vulnerable kernel — which shared-kernel containers cannot provide.
+  QEMU/KVM VMs remain planned Phase-II work (`docs/14_Phase2_Roadmap_MNC_and_MCP.md`).
+- **Per-step container reset is skipped inside interactive `/api/verify`.** `batch` resets
+  before runs, whereas `/api/reset` restores live container mutations after interactive Apply.
+- **Hardened baseline & partial badge shipped.** `generator/blueprints/hardened_baseline.yaml`
+  and the UI `Partial` badge are now active in `service/` and `dashboard/`.

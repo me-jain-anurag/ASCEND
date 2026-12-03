@@ -13,6 +13,7 @@ dependency (ssh-keygen, fastapi) skip rather than fail.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -43,6 +44,14 @@ class Skip(Exception):
     pass
 
 
+def _skip(reason: str) -> None:
+    """Skip via pytest when running under pytest; raise Skip standalone."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        import pytest
+        pytest.skip(reason)
+    raise Skip(reason)
+
+
 def _facts_from_capture() -> tuple[dict, dict]:
     sys.path.insert(0, str(ROOT / "collectors"))
     import collect
@@ -56,7 +65,7 @@ def test_fingerprints_match_ssh_keygen():
     """Our pure-Python fingerprint must equal OpenSSH's, or credential-reuse
     detection is comparing the wrong things."""
     if not shutil.which("ssh-keygen"):
-        raise Skip("ssh-keygen not installed")
+        _skip("ssh-keygen not installed")
     import sshkeys
     with tempfile.TemporaryDirectory() as tmp:
         for keytype in ("ed25519", "rsa"):
@@ -383,7 +392,7 @@ def test_api_contract_and_apply_reset_loop():
     try:
         from fastapi.testclient import TestClient
     except ImportError:
-        raise Skip("fastapi not installed (pip install -r service/requirements.txt)")
+        _skip("fastapi not installed (pip install -r service/requirements.txt)")
     sys.path.insert(0, str(ROOT / "service"))
     import main
     client = TestClient(main.app)
@@ -481,7 +490,8 @@ _FIX = {"fix_id": _STR, "rank": int, "title": _STR, "chokepoint_type": _STR,
 _POINT = {"fixes_applied": int, "paths_remaining": int,
           "paths_eliminated": int, "reduction_pct": _NUM}
 _METRICS = {"hosts_count": int, "vectors_count": int, "enumerated_paths": int,
-            "verified_paths": int, "precision": _STR,
+            "verified_paths": int, "config_coverage": _STR, "precision": _STR,
+            "execution_precision": (float, int, type(None)),
             "chokepoints_identified": int, "active_scenario": _STR}
 _VERIFY = {"execution_run_id": _STR, "status": _STR, "timestamp": _STR,
            "summary": dict, "results": dict}
@@ -502,7 +512,7 @@ def test_responses_match_the_typescript_interfaces():
     try:
         from fastapi.testclient import TestClient
     except ImportError:
-        raise Skip("fastapi not installed")
+        _skip("fastapi not installed")
     sys.path.insert(0, str(ROOT / "service"))
     import main
     client = TestClient(main.app)
@@ -575,7 +585,7 @@ def test_no_exploit_code_or_binaries_are_shipped():
     """lab/exploits/ must hold documentation only — never a binary."""
     exploits = ROOT / "lab" / "exploits"
     if not exploits.is_dir():
-        raise Skip("lab/exploits/ not present")
+        _skip("lab/exploits/ not present")
     unexpected = [p.name for p in exploits.iterdir()
                   if p.is_file() and p.suffix not in (".md", "")
                   or (p.is_file() and p.suffix == "" and p.name != ".gitkeep")]
@@ -657,7 +667,7 @@ def test_verify_endpoint_reports_blocked_steps_as_not_executable():
     try:
         from fastapi.testclient import TestClient
     except ImportError:
-        raise Skip("fastapi not installed")
+        _skip("fastapi not installed")
     sys.path.insert(0, str(ROOT / "service"))
     import main
     client = TestClient(main.app)
@@ -665,7 +675,7 @@ def test_verify_endpoint_reports_blocked_steps_as_not_executable():
 
     resp = client.post("/api/verify")
     if resp.status_code == 503:
-        raise Skip("lab not running (bash lab/up.sh)")
+        _skip("lab not running (bash lab/up.sh)")
     data = resp.json()
 
     assert data["summary"]["paths_tested"] > 0
@@ -697,7 +707,7 @@ def test_a_verified_path_has_every_step_executed():
     try:
         from fastapi.testclient import TestClient
     except ImportError:
-        raise Skip("fastapi not installed")
+        _skip("fastapi not installed")
     sys.path.insert(0, str(ROOT / "service"))
     import main
     client = TestClient(main.app)
@@ -705,7 +715,7 @@ def test_a_verified_path_has_every_step_executed():
 
     resp = client.post("/api/verify")
     if resp.status_code == 503:
-        raise Skip("lab not running (bash lab/up.sh)")
+        _skip("lab not running (bash lab/up.sh)")
     data = resp.json()
 
     for path_id, result in data["results"].items():
@@ -729,13 +739,13 @@ def test_telemetry_is_not_fabricated():
     try:
         from fastapi.testclient import TestClient
     except ImportError:
-        raise Skip("fastapi not installed")
+        _skip("fastapi not installed")
     sys.path.insert(0, str(ROOT / "service"))
     import main
     client = TestClient(main.app)
     resp = client.post("/api/verify")
     if resp.status_code == 503:
-        raise Skip("lab not running")
+        _skip("lab not running")
     for result in resp.json()["results"].values():
         for step in result["steps"]:
             telemetry = step["evidence"]["telemetry"]
@@ -752,7 +762,7 @@ def test_verifier_commands_split_into_shell_lines():
     try:
         import fastapi  # noqa: F401  (main.py imports it)
     except ImportError:
-        raise Skip("fastapi not installed")
+        _skip("fastapi not installed")
     sys.path.insert(0, str(ROOT / "service"))
     from main import _command_lines
 
@@ -793,7 +803,7 @@ def test_verify_returns_503_when_docker_unavailable_no_silent_fake():
     try:
         from fastapi.testclient import TestClient
     except ImportError:
-        raise Skip("fastapi not installed")
+        _skip("fastapi not installed")
     import os
     from unittest.mock import patch
     sys.path.insert(0, str(ROOT / "service"))
@@ -813,7 +823,7 @@ def test_t1552_001_step_is_preserved_in_paths_and_verifier_edges():
     try:
         from fastapi.testclient import TestClient
     except ImportError:
-        raise Skip("fastapi not installed")
+        _skip("fastapi not installed")
     sys.path.insert(0, str(ROOT / "service"))
     import main
     client = TestClient(main.app)
@@ -834,7 +844,7 @@ def test_benign_scenario_returns_zero_paths_and_negative_controls():
     try:
         from fastapi.testclient import TestClient
     except ImportError:
-        raise Skip("fastapi not installed")
+        _skip("fastapi not installed")
     sys.path.insert(0, str(ROOT / "service"))
     import main
     client = TestClient(main.app)
@@ -860,7 +870,7 @@ def test_multibranch_scenario_chokepoint_beats_cvss_first():
     try:
         from fastapi.testclient import TestClient
     except ImportError:
-        raise Skip("fastapi not installed")
+        _skip("fastapi not installed")
     sys.path.insert(0, str(ROOT / "service"))
     import main
     client = TestClient(main.app)

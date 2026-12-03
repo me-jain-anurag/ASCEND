@@ -1,11 +1,8 @@
 # ASCEND — Plan of Record (single source of truth)
 
-> **Status:** Authoritative. This document supersedes the earlier **Sentinel**
-> plan, now archived in `docs/legacy/`. The full ASCEND document set lives in
-> `docs/00`–`docs/08`; this file is the consolidated, code-reconciled overview of it.
-> It is **ASCEND** — the project described in the attached ASCEND PDF — reconciled
-> against what the repository code actually does today. Where the PDF and the code
-> differ, the code wins and the gap is called out in §10.
+> **Status:** Historical baseline design & reconciliation record (Phase I built ahead of schedule — see `README.md` for live module map, `docs/13_Evaluation_Results_and_Paper_Notes.md` for final Phase-I benchmarks, and `docs/14_Phase2_Roadmap_MNC_and_MCP.md` for the active Phase-II engineering plan).
+>
+> **Note:** Several items originally deferred to Phase 2 below (`scorer/`, `chokepoint/`, multi-branch & hardened scenarios, and the `40`-variant generator) were completed during Phase I.
 >
 > **ASCEND = A**ttack-path **S**coring and **C**hokepoint **E**valuation for **N**etwork **D**efence.
 > DSCE / ISE final-year project · Aug 2026 – June 2027 · build by ~Jan 2027, then a paper.
@@ -58,7 +55,7 @@ Isolated lab ──► collectors/ ──► environment_graph/facts.json
                                   verifier/ ──► runs every step in the lab ──► outcomes.jsonl
                                         │                                         (labels)
                       ┌─────────────────┴─────────────────┐
-             (Phase 2) exploitability scorer     chokepoint/engine.py ──► ranked, costed fixes
+           exploitability scorer (scorer/)     chokepoint/engine.py ──► ranked, costed fixes
                                                           │
                                                    proof loop (apply → re-run → paths vanish)
                                         │

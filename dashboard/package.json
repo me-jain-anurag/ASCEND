@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "cytoscape": "^3.34.3",
-    "lucide-react": "^1.46.0",
+    "lucide-react": "^1.86.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "recharts": "^3.10.1"

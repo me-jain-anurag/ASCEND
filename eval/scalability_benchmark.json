@@ -8,42 +8,42 @@
   "scaling": [
     {
       "hosts": 4,
-      "paths": 0,
-      "p50_ms": 0.098,
-      "p95_ms": 0.203,
-      "p99_ms": 0.203,
+      "paths": 2,
+      "p50_ms": 0.086,
+      "p95_ms": 0.147,
+      "p99_ms": 0.147,
       "meets_5s_slo": true
     },
     {
       "hosts": 8,
-      "paths": 0,
-      "p50_ms": 0.119,
-      "p95_ms": 0.129,
-      "p99_ms": 0.129,
+      "paths": 2,
+      "p50_ms": 0.237,
+      "p95_ms": 0.728,
+      "p99_ms": 0.728,
       "meets_5s_slo": true
     },
     {
       "hosts": 16,
-      "paths": 0,
-      "p50_ms": 0.153,
-      "p95_ms": 0.229,
-      "p99_ms": 0.229,
+      "paths": 2,
+      "p50_ms": 0.302,
+      "p95_ms": 0.617,
+      "p99_ms": 0.617,
       "meets_5s_slo": true
     },
     {
       "hosts": 32,
-      "paths": 0,
-      "p50_ms": 0.198,
-      "p95_ms": 0.52,
-      "p99_ms": 0.52,
+      "paths": 2,
+      "p50_ms": 0.388,
+      "p95_ms": 0.646,
+      "p99_ms": 0.646,
       "meets_5s_slo": true
     },
     {
       "hosts": 64,
-      "paths": 0,
-      "p50_ms": 0.159,
-      "p95_ms": 0.336,
-      "p99_ms": 0.336,
+      "paths": 2,
+      "p50_ms": 0.275,
+      "p95_ms": 0.964,
+      "p99_ms": 0.964,
       "meets_5s_slo": true
     }
   ]

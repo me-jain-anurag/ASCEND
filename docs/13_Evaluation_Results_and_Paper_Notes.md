@@ -60,14 +60,15 @@ Evaluated across `36` attackable variants (`4` hardened variants yielded `0` fal
 | CVSS-First (Scanner Severity Order) | 3.14 | 7.11 | ASCEND saves **85.94%** cost |
 
 ### Table C — Enumeration Scalability (4 → 64 Hosts vs. 5,000 ms SLO)
+Evaluated with two reachable pivot chains (`paths = 2`, bounded pivot key reuse) across scaling host/sudo/reachability nodes:
 
-| Hosts | p50 (ms) | p95 (ms) | p99 (ms) | Meets 5 s SLO |
-|---:|---:|---:|---:|---|
-| 4 | 0.098 | 0.203 | 0.214 | Yes |
-| 8 | 0.119 | 0.129 | 0.136 | Yes |
-| 16 | 0.153 | 0.229 | 0.258 | Yes |
-| 32 | 0.198 | 0.520 | 0.549 | Yes |
-| 64 | 0.159 | 0.336 | 0.354 | Yes |
+| Hosts | Paths | p50 (ms) | p95 (ms) | p99 (ms) | Meets 5 s SLO |
+|---:|---:|---:|---:|---:|---|
+| 4 | 2 | 0.086 | 0.147 | 0.147 | Yes |
+| 8 | 2 | 0.237 | 0.728 | 0.728 | Yes |
+| 16 | 2 | 0.302 | 0.617 | 0.617 | Yes |
+| 32 | 2 | 0.388 | 0.646 | 0.646 | Yes |
+| 64 | 2 | 0.275 | 0.964 | 0.964 | Yes |
 
 ---
 
@@ -101,7 +102,8 @@ Training on 9,887 real CVEs exposed **two concrete ways to make your live demo d
 - **Threats to Validity**:
   1. **Disclosure-time vs. live threat intel**: Our model intentionally excludes EPSS and Exploit-DB reference tags to remain leakage-free at disclosure time; live EPSS naturally achieves higher ROC-AUC (`0.9947` vs. `0.9480`) because it incorporates post-disclosure active scanning/IDS telemetry.
   2. **2025–2026 KEV enrichment**: The `2025–2026` prospective cohort is KEV-enriched by sampling, so the `2024` cohort (`N = 2,466`, `6.6%` prevalence) is the primary unbiased benchmark.
-  3. **Offline variant outcomes vs. live Docker runs**: Run `python3 eval/run_live_variants.py --count 40 --seed 1337 --output eval/variant_outcomes.jsonl` on a Docker host to replace offline catalogue ground-truth labels with live canary-verified runs.
+  3. **Synthetic variant scorer vs. natural generalization**: The synthetic lab logistic scorer in `eval/scorer_report.json` (`N = 49` held-out variants, `1.000` accuracy/ROC-AUC; CVSS baseline `0.2429` ROC-AUC) reflects deterministic catalogue labels and low-CVSS config abuses by design; it serves strictly as pipeline/mitigation-sign verification, whereas generalizable exploitability claims rest on the 9,887-CVE temporal evaluation.
+  4. **Offline variant outcomes vs. live Docker runs**: Run `python3 eval/run_live_variants.py --count 40 --seed 1337 --output eval/variant_outcomes.jsonl` on a Docker host to replace offline catalogue ground-truth labels with live canary-verified runs.
 - **Verified ≥2024 References to Add (Lane 5)**:
   - **Iannone et al. (ACM TOSEM, 2024)** — *Early and Realistic Exploitability Prediction of Just-Disclosed Software Vulnerabilities* (anti-leakage benchmark over NVD + Exploit-DB).
   - **François, Arduin & Merad (J. Cybersecur. Privacy 5(2):15, Apr 2025)** — *Physics-Informed Graph Neural Networks for Attack Path Prediction* (`doi:10.3390/jcp5020015`).

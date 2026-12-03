@@ -197,8 +197,9 @@ Worth knowing before you extend it, and worth stating plainly if asked:
   the file is the single place that changes.
 - **Reachability is host-to-host, not port-aware.** An edge means "can open a
   connection", not "can reach the service this technique needs".
-- **Every enumerated path is treated as equally likely.** Ranking by
-  exploitability is `scorer/`'s job (Semester-1 M5) and it does not exist yet.
+- **Every enumerated path is treated as equally likely by the search itself.**
+  Exploitability scoring lives separately in `scorer/` (both the variant-trained
+  logistic calibration check and the 9,887-CVE multimodal ensemble exposed via `/api/scores`).
 - **`chokepoint()` in this file is a counter, not the engine.** It ranks vectors
   by how many paths mention them — an inference from the graph. The real
   remediation engine is `chokepoint/engine.py`, which *measures* each fix by
